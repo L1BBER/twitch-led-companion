@@ -1,0 +1,13 @@
+node_modules/
+.env
+.env.*
+!.env.example
+archive/
+*.log
+.idea/
+.vscode/
+coverage/
+*.hex
+*.elf
+*.MOV
+*.mov

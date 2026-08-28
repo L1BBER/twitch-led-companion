@@ -1,0 +1,509 @@
+<!doctype html>
+<html lang="uk">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Admin</title>
+  <style>
+    :root{
+      --bg0:#0b0f16;
+      --card: rgba(255,255,255,.04);
+      --stroke: rgba(255,255,255,.08);
+      --text: rgba(255,255,255,.92);
+      --muted: rgba(255,255,255,.70);
+
+      --radius: 18px;
+      --gap: 14px;
+
+      --greenBg: rgba(46, 204, 113, .16);
+      --greenSt: rgba(46,204,113,.30);
+
+      --redBg: rgba(231, 76, 60, .16);
+      --redSt: rgba(231,76,60,.30);
+
+      --t: 220ms; /* загальна швидкість анімацій */
+    }
+
+    /* ФОН — БЕЗ "КІНЦЯ" ПРИ СКРОЛІ */
+    html{
+      min-height: 100%;
+      background: radial-gradient(1200px 800px at 20% 0%, #131c2d 0%, var(--bg0) 55%);
+    }
+    body{
+      margin:0;
+      min-height: 100vh;
+      background: transparent;
+      color: var(--text);
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+    }
+
+    .wrap{
+      max-width: 980px;
+      margin: 0 auto;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: var(--gap);
+    }
+
+    .topbar{
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      backdrop-filter: blur(12px);
+      background: linear-gradient(180deg, rgba(11,15,22,.78), rgba(11,15,22,.38));
+      border: 1px solid rgba(255,255,255,.06);
+      border-radius: 20px;
+      padding: 12px 14px;
+    }
+    .toprow{
+      display:flex;
+      justify-content: space-between;
+      gap: 12px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+    .leftTop{
+      display:flex;
+      gap: 10px;
+      align-items:center;
+      flex-wrap: wrap;
+    }
+    .rightTop{
+      display:flex;
+      gap: 10px;
+      align-items:center;
+      flex-wrap: wrap;
+    }
+
+    .dot{
+      width: 10px; height: 10px; border-radius: 999px;
+      background: rgba(231,76,60,.85);
+      box-shadow: 0 0 0 4px rgba(231,76,60,.15);
+      transition: transform var(--t) ease, box-shadow var(--t) ease;
+    }
+    .dot.ok{
+      background: rgba(46,204,113,.90);
+      box-shadow: 0 0 0 4px rgba(46,204,113,.15);
+    }
+
+    .badge{
+      font-size: 12px;
+      color: rgba(255,255,255,.82);
+      border: 1px solid rgba(255,255,255,.10);
+      background: rgba(0,0,0,.18);
+      padding: 4px 10px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    .card{
+      background: var(--card);
+      border: 1px solid var(--stroke);
+      border-radius: var(--radius);
+      padding: 14px;
+      backdrop-filter: blur(10px);
+      box-shadow: 0 18px 60px rgba(0,0,0,.18);
+    }
+
+    h2{
+      margin:0 0 10px 0;
+      font-size: 16px;
+      color: var(--text);
+      display:flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .muted{ color: var(--muted); font-size: 12px; }
+
+    .row{
+      display:flex;
+      gap:10px;
+      align-items:center;
+      flex-wrap: wrap;
+    }
+
+    /* ВАЖЛИВО: більший відступ, щоб список/текст не ліз під кнопки */
+    .sectionActions{
+      margin-bottom: 12px;
+    }
+
+    button{
+      border: 1px solid rgba(255,255,255,.12);
+      background: rgba(255,255,255,.06);
+      color: var(--text);
+      padding: 10px 12px;
+      border-radius: 12px;
+      cursor:pointer;
+      user-select:none;
+      transition: transform 120ms ease, background 120ms ease;
+    }
+    button:hover{ background: rgba(255,255,255,.10); }
+    button:active{ transform: translateY(1px); }
+
+    .btn-green{ background: var(--greenBg); border-color: var(--greenSt); }
+    .btn-red{ background: var(--redBg); border-color: var(--redSt); }
+
+    .list{
+      display:flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    /* ПЛАВНА ПОЯВА/ЗНИКАННЯ ДЛЯ ЕЛЕМЕНТІВ */
+    .animItem{
+      opacity: 0;
+      transform: translateY(8px);
+      transition: opacity var(--t) ease, transform var(--t) ease;
+      will-change: opacity, transform;
+    }
+    .animItem.in{
+      opacity: 1;
+      transform: translateY(0);
+    }
+    .animItem.out{
+      opacity: 0;
+      transform: translateY(-6px);
+    }
+
+    /* Для дрібних елементів (empty) */
+    .fade{
+      opacity: 1;
+      transform: translateY(0);
+      transition: opacity 180ms ease, transform 180ms ease;
+    }
+    .fade.hidden{
+      opacity: 0;
+      transform: translateY(6px);
+      pointer-events:none;
+    }
+
+    .item{
+      background: rgba(0,0,0,.20);
+      border: 1px solid rgba(255,255,255,.08);
+      border-radius: 14px;
+      padding: 12px 14px;
+    }
+
+    .item .top{
+      display:flex;
+      justify-content: space-between;
+      gap: 10px;
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.2;
+    }
+
+    /* ТУТ: більший відступ для тексту челенджу */
+    .item .text{
+      margin-top: 10px;
+      font-size: 14px;
+      font-weight: 650;
+      white-space: pre-wrap;
+      line-height: 1.35;
+      padding-right: 6px;
+    }
+
+    .item .actions{
+      margin-top: 12px;
+      display:flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    /* Toast — плавний */
+    .toast{
+      position: fixed;
+      right: 16px;
+      bottom: 16px;
+      background: rgba(0,0,0,.55);
+      border: 1px solid rgba(255,255,255,.10);
+      color: rgba(255,255,255,.92);
+      padding: 10px 12px;
+      border-radius: 14px;
+      backdrop-filter: blur(12px);
+      max-width: 520px;
+
+      opacity: 0;
+      transform: translateY(10px);
+      pointer-events:none;
+      transition: opacity 180ms ease, transform 180ms ease;
+    }
+    .toast.show{
+      opacity: 1;
+      transform: translateY(0);
+      pointer-events:auto;
+    }
+  </style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="topbar">
+    <div class="toprow">
+      <div class="leftTop">
+        <div class="dot" id="wsDot"></div>
+        <div style="font-weight:850;">Challenge Admin</div>
+        <span class="muted" id="wsText">WS: disconnected</span>
+      </div>
+
+      <div class="rightTop">
+        <span class="badge" id="bPending">Pending: 0</span>
+        <span class="badge" id="bQueue">Queue: 0</span>
+        <span class="badge" id="bCurrent">Current: —</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Pending (Moderation) <span class="badge" id="pendingCount">0</span></h2>
+    <div class="row sectionActions">
+      <button class="btn-green" id="approveNextPending">Approve Next</button>
+      <button class="btn-red" id="rejectNextPending">Reject Next</button>
+    </div>
+
+    <div class="list" id="pendingList"></div>
+    <div class="muted fade" id="pendingEmpty">Порожньо</div>
+  </div>
+
+  <div class="card">
+    <h2>Queue <span class="badge" id="queueCount">0</span></h2>
+    <div class="row sectionActions">
+      <button class="btn-green" id="startNext">Start Next</button>
+      <button id="clearQueue">Clear Queue</button>
+    </div>
+
+    <div class="list" id="queueList"></div>
+    <div class="muted fade" id="queueEmpty">Порожньо</div>
+  </div>
+
+  <div class="card">
+    <h2>Current</h2>
+    <div class="row sectionActions">
+      <button class="btn-green" id="done">Done</button>
+      <button class="btn-red" id="skip">Skip</button>
+    </div>
+
+    <div class="list" id="currentBox"></div>
+    <div class="muted fade" id="currentEmpty">Немає активного</div>
+  </div>
+
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+  const ACTOR = "admin";
+
+  const pendingList  = document.getElementById("pendingList");
+  const pendingEmpty = document.getElementById("pendingEmpty");
+  const pendingCount = document.getElementById("pendingCount");
+
+  const queueList  = document.getElementById("queueList");
+  const queueEmpty = document.getElementById("queueEmpty");
+  const queueCount = document.getElementById("queueCount");
+
+  const currentBox  = document.getElementById("currentBox");
+  const currentEmpty = document.getElementById("currentEmpty");
+
+  const approveNextPendingBtn = document.getElementById("approveNextPending");
+  const rejectNextPendingBtn  = document.getElementById("rejectNextPending");
+
+  const toast = document.getElementById("toast");
+
+  const wsDot = document.getElementById("wsDot");
+  const wsText = document.getElementById("wsText");
+
+  const bPending = document.getElementById("bPending");
+  const bQueue = document.getElementById("bQueue");
+  const bCurrent = document.getElementById("bCurrent");
+
+  // maps для анімованого diff-render
+  const pendingMap = new Map(); // id -> element
+  const queueMap   = new Map();
+  const currentMap = new Map(); // або 0/1 елемент
+
+  function showToast(msg){
+    toast.textContent = msg;
+    toast.classList.add("show");
+    clearTimeout(showToast._t);
+    showToast._t = setTimeout(() => toast.classList.remove("show"), 1400);
+  }
+
+  async function post(url, body){
+    const r = await fetch(url, {
+      method:"POST",
+      headers:{ "Content-Type":"application/json" },
+      body: JSON.stringify(body || {})
+    });
+    const data = await r.json().catch(()=>({ok:false}));
+    if (!data.ok) showToast(`❌ ${data.error || "error"}`);
+    return data;
+  }
+
+  function setFadeVisible(el, visible){
+    if (visible) el.classList.remove("hidden");
+    else el.classList.add("hidden");
+  }
+
+  function buildItemElement(){
+    const div = document.createElement("div");
+    div.className = "item animItem";
+    div.innerHTML = `
+      <div class="top">
+        <div class="left"></div>
+        <div class="right"></div>
+      </div>
+      <div class="text"></div>
+      <div class="actions"></div>
+    `;
+    // enter animation
+    requestAnimationFrame(() => div.classList.add("in"));
+    return div;
+  }
+
+  function updateItemElement(div, x, headerRight, buttons){
+    div.dataset.id = String(x.id);
+
+    div.querySelector(".top .left").textContent = `#${x.id} • @${x.user}`;
+    div.querySelector(".top .right").textContent = headerRight || "";
+    div.querySelector(".text").textContent = x.text || "";
+
+    const actions = div.querySelector(".actions");
+    actions.innerHTML = "";
+    buttons.forEach(b => actions.appendChild(b));
+
+    // якщо кнопок немає — не показуємо блок дій
+    actions.style.display = buttons.length ? "flex" : "none";
+  }
+
+  function animateRemove(el){
+    el.classList.remove("in");
+    el.classList.add("out");
+    setTimeout(() => el.remove(), 220);
+  }
+
+  function syncList(container, map, items, createOrUpdate){
+    const seen = new Set();
+
+    for (const x of items){
+      const key = String(x.id);
+      seen.add(key);
+
+      let el = map.get(key);
+      if (!el){
+        el = buildItemElement();
+        map.set(key, el);
+        container.appendChild(el);
+      } else {
+        // reorder (appendChild moves existing node)
+        container.appendChild(el);
+      }
+
+      createOrUpdate(el, x);
+    }
+
+    for (const [key, el] of map.entries()){
+      if (!seen.has(key)){
+        map.delete(key);
+        animateRemove(el);
+      }
+    }
+  }
+
+  function render(state){
+    const p = (state.pending || []).length;
+    const q = (state.queue || []).length;
+    const c = state.current ? `@${state.current.user}` : "—";
+
+    pendingCount.textContent = p;
+    queueCount.textContent = q;
+
+    bPending.textContent = `Pending: ${p}`;
+    bQueue.textContent = `Queue: ${q}`;
+    bCurrent.textContent = `Current: ${c}`;
+
+    // Pending
+    setFadeVisible(pendingEmpty, p === 0);
+    syncList(pendingList, pendingMap, state.pending || [], (el, x) => {
+      const approve = document.createElement("button");
+      approve.className = "btn-green";
+      approve.textContent = "Approve";
+      approve.onclick = () => post("/api/approve", { id:x.id, actor: ACTOR }).then(r => r.ok && showToast("✅ Approved"));
+
+      const reject = document.createElement("button");
+      reject.className = "btn-red";
+      reject.textContent = "Reject";
+      reject.onclick = () => post("/api/reject", { id:x.id, actor: ACTOR }).then(r => r.ok && showToast("⛔ Rejected"));
+
+      const copy = document.createElement("button");
+      copy.textContent = "Copy text";
+      copy.onclick = async () => {
+        try { await navigator.clipboard.writeText(String(x.text || "")); showToast("📋 Copied"); }
+        catch(e){ showToast("⚠️ Clipboard blocked"); }
+      };
+
+      updateItemElement(el, x, (x.createdAt || ""), [approve, reject, copy]);
+    });
+
+    // Queue
+    setFadeVisible(queueEmpty, q === 0);
+    syncList(queueList, queueMap, state.queue || [], (el, x) => {
+      const remove = document.createElement("button");
+      remove.className = "btn-red";
+      remove.textContent = "Remove";
+      remove.onclick = () => post("/api/removeFromQueue", { id:x.id, actor: ACTOR }).then(r => r.ok && showToast("🗑️ Removed"));
+
+      updateItemElement(el, x, (x.approvedAt || x.createdAt || ""), [remove]);
+    });
+
+    // Current (0/1)
+    const hasCurrent = !!state.current;
+    setFadeVisible(currentEmpty, !hasCurrent);
+
+    const curItems = hasCurrent ? [state.current] : [];
+    syncList(currentBox, currentMap, curItems, (el, x) => {
+      updateItemElement(el, x, `started: ${x.startedAt || ""}`, []);
+    });
+  }
+
+  document.getElementById("startNext").onclick = () =>
+          post("/api/startNext", { actor: ACTOR }).then(r => r.ok && showToast("▶️ Started"));
+
+  document.getElementById("clearQueue").onclick = () => {
+    if (!confirm("Очистити чергу?")) return;
+    post("/api/clearQueue", { actor: ACTOR }).then(r => r.ok && showToast("🧹 Cleared"));
+  };
+
+  document.getElementById("done").onclick = () =>
+          post("/api/done", { actor: ACTOR }).then(r => r.ok && showToast("✅ Done"));
+
+  document.getElementById("skip").onclick = () =>
+          post("/api/skip", { actor: ACTOR }).then(r => r.ok && showToast("⏭️ Skipped"));
+
+  approveNextPendingBtn.onclick = () =>
+          post("/api/approveNextPending", { actor: ACTOR }).then(r => r.ok && showToast("✅ Approved next"));
+
+  rejectNextPendingBtn.onclick  = () =>
+          post("/api/rejectNextPending", { actor: ACTOR }).then(r => r.ok && showToast("⛔ Rejected next"));
+
+  const wsProto = location.protocol === "https:" ? "wss" : "ws";
+  const ws = new WebSocket(`${wsProto}://${location.host}`);
+
+  ws.addEventListener("open", () => {
+    wsDot.classList.add("ok");
+    wsText.textContent = "WS: connected";
+  });
+  ws.addEventListener("close", () => {
+    wsDot.classList.remove("ok");
+    wsText.textContent = "WS: disconnected";
+  });
+  ws.addEventListener("message", (ev) => {
+    const msg = JSON.parse(ev.data);
+    if (msg.type !== "state") return;
+    render(msg.data);
+  });
+</script>
+</body>
+</html>

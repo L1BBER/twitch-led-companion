@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Twitch LED Companion</title>
+<style>
+body{font:16px/1.6 system-ui,sans-serif;background:#101522;color:#ebf1fc;margin:0;padding:clamp(20px,5vw,64px)}
+main{max-width:850px;margin:auto}h1{font-size:clamp(30px,5vw,48px);line-height:1.15}a{color:#87dedd}
+.label{color:#87dedd;letter-spacing:.13em;text-transform:uppercase;font-size:12px}section{margin-top:24px;padding:24px;background:#1b2436;border:1px solid #33415c;border-radius:14px}
+label{display:block;margin:12px 0 4px}input{box-sizing:border-box;width:100%;font:inherit;padding:10px;background:#101522;color:inherit;border:1px solid #64748b;border-radius:6px}
+button{font:inherit;border:0;border-radius:7px;padding:10px 16px;margin:12px 8px 0 0;cursor:pointer;background:#87dedd;color:#10242b}pre{white-space:pre-wrap;overflow-wrap:anywhere;color:#b8c7e1}small{color:#b8c7e1}
+</style><main><div class="label">Local streaming toolkit</div><h1>Twitch LED Companion</h1>
+<p>Moderate viewer challenges, display the current task in OBS, and signal activity with Arduino LEDs.</p>
+<p><a href="/admin.html">Open moderation panel</a> · <a href="/current.html">Open OBS overlay</a></p>
+<section><h2>Offline demo</h2><p id="mode">Checking demo availability…</p>
+<form id="demo" hidden><label for="user">Synthetic viewer</label><input id="user" value="demo_viewer" maxlength="25" pattern="[A-Za-z0-9_]+" required>
+<label for="message">Chat message</label><input id="message" value="!challenge play one round" maxlength="500" required>
+<button>Send message</button><button type="button" id="donation">Simulate donation</button></form>
+<p role="status" id="status"></p><pre id="led"></pre><small>Simulation tests application behavior. It does not prove live service or physical LED operation.</small></section>
+<section><h2>Use locally</h2><p>This server has no operator login. It binds only to 127.0.0.1 and is intended for your trusted computer. Do not expose it through tunnels, port forwarding or a public proxy.</p></section></main>
+<script>
+const byId=id=>document.getElementById(id);
+async function refresh(){const r=await fetch('/api/demo');if(!r.ok){byId('mode').textContent='Run npm run demo to enable synthetic events.';return;}const data=await r.json();byId('mode').textContent='Offline mode: no Twitch, donation API or serial connection.';byId('demo').hidden=false;byId('led').textContent='Simulated LED commands\n'+data.led.map(x=>new Date(x.at).toLocaleTimeString()+'  '+x.command).join('\n');}
+async function send(path,body){try{const r=await fetch(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});const data=await r.json();byId('status').textContent=data.ok?'Event processed. Check the moderation panel; validation and cooldown rules still apply.':'Request rejected.';await refresh();}catch{byId('status').textContent='Server unavailable.';}}
+byId('demo').addEventListener('submit',e=>{e.preventDefault();send('/api/demo/message',{user:byId('user').value,message:byId('message').value});});
+byId('donation').addEventListener('click',()=>send('/api/demo/donation',{}));
+refresh().catch(()=>byId('mode').textContent='Server unavailable.');setInterval(()=>refresh().catch(()=>{}),2000);
+</script></html>
